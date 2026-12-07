@@ -21,7 +21,6 @@
     justify-content: center;
     align-items: center;
   }
-  /* Ekranın 1/3'ü (640x1080) içinde 3 dikey sütun YAN YANA */
   .panel-wrapper {
     width: 100%;
     max-width: 640px;
@@ -136,11 +135,11 @@
 <body>
 
 <div class="panel-wrapper">
-  <!-- 1. SOL DİKEY SÜTUN: HABERLER -->
+  <!-- 1. SOL DİKEY SÜTUN: TÜRKÇE KRİPTO HABERLER -->
   <div class="column">
     <div class="col-header">
       <span class="col-title">KRİPTO HABER</span>
-      <span class="badge">SON DAKİKA</span>
+      <span class="badge">TÜRKÇE SON DAKİKA</span>
     </div>
     <div id="news-feed" class="feed-list"></div>
   </div>
@@ -158,7 +157,7 @@
   <div class="column">
     <div class="col-header">
       <span class="col-title">LİKİDASYON</span>
-      <span class="badge" id="top50-status">TOP 50 SEVİYE</span>
+      <span class="badge" id="top50-status">TOP 50 CANLI</span>
     </div>
     <div id="liq-feed" class="feed-list"></div>
   </div>
@@ -209,7 +208,6 @@
       top50Map.clear();
       top50.forEach(item => {
         const lastPrice = parseFloat(item.lastPrice);
-        // Yüksek kaldıraçlı (20x-25x) yoğun likidasyon kümelenme seviyeleri (~%4.2 altı ve üstü)
         const longLiqLevel = formatPrice(lastPrice * 0.958);
         const shortLiqLevel = formatPrice(lastPrice * 1.042);
         top50Map.set(item.symbol, {
@@ -226,7 +224,6 @@
     }
   }
 
-  // Sağ sütunda Top 50'nin en güncel likidasyon seviyelerini yukarıdan aşağı listeler
   function renderInitialLiqLevels() {
     const container = document.getElementById('liq-feed');
     container.innerHTML = '';
@@ -250,7 +247,6 @@
     });
   }
 
-  // Canlı likidasyon gerçekleştiğinde o coinin güncel likidasyon seviyesini en üste taşır
   function startLiquidationStream() {
     const ws = new WebSocket('wss://fstream.binance.com/market/ws/!forceOrder@arr');
     ws.onmessage = (event) => {
@@ -287,19 +283,66 @@
     ws.onclose = () => setTimeout(startLiquidationStream, 3000);
   }
 
-  // 2. SOL SÜTUN: KRİPTO HABERLER
+  // 2. SOL SÜTUN: TÜRKÇE KRİPTO HABERLER (COINTR / COINKOLIK / COINTELEGRAPH TR)
   let seenNewsLinks = new Set();
+  async function translateToTurkish(text) {
+    try {
+      const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=tr&dt=t&q=${encodeURIComponent(text)}`;
+      const res = await fetch(url);
+      const data = await res.json();
+      return data[0].map(item => item[0]).join('');
+    } catch {
+      return text;
+    }
+  }
+
   async function fetchCryptoNews() {
+    const trFeeds = [
+      'https://tr.cointelegraph.com/rss',
+      'https://www.coinkolik.com/feed/'
+    ];
+
+    for (const feed of trFeeds) {
+      try {
+        const rssUrl = encodeURIComponent(feed);
+        const res = await fetch(`https://api.rss2json.com/v1/api.json?rss_url=${rssUrl}`);
+        const json = await res.json();
+        if (json.status === 'ok' && json.items && json.items.length > 0) {
+          const articles = json.items.slice(0, 12).reverse();
+          articles.forEach(art => {
+            if (!seenNewsLinks.has(art.link)) {
+              seenNewsLinks.add(art.link);
+              const pubDate = new Date(art.pubDate.replace(' ', 'T') + 'Z');
+              const timeStr = isNaN(pubDate) ? getTimeNow() : pubDate.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
+              const html = `
+                <div class="row-top">
+                  <span class="yellow-text">HABER</span>
+                  <span class="time-text">${timeStr}</span>
+                </div>
+                <div class="white-text">${art.title}</div>
+              `;
+              prependCard('news-feed', html, MAX_NEWS);
+            }
+          });
+          return; // Türkçe kaynak çalıştıysa döngüyü bitir
+        }
+      } catch (e) {
+        console.warn('Türkçe RSS denemesi:', e);
+      }
+    }
+
+    // Yedek olarak global haberleri çekip otomatik Türkçeye çevirir
     try {
       const rssUrl = encodeURIComponent('https://cointelegraph.com/rss');
       const res = await fetch(`https://api.rss2json.com/v1/api.json?rss_url=${rssUrl}`);
       const json = await res.json();
       if (!json.items) return;
 
-      const articles = json.items.slice(0, 12).reverse();
-      articles.forEach(art => {
+      const articles = json.items.slice(0, 10).reverse();
+      for (const art of articles) {
         if (!seenNewsLinks.has(art.link)) {
           seenNewsLinks.add(art.link);
+          const trTitle = await translateToTurkish(art.title);
           const pubDate = new Date(art.pubDate.replace(' ', 'T') + 'Z');
           const timeStr = isNaN(pubDate) ? getTimeNow() : pubDate.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
           const html = `
@@ -307,11 +350,11 @@
               <span class="yellow-text">HABER</span>
               <span class="time-text">${timeStr}</span>
             </div>
-            <div class="white-text">${art.title}</div>
+            <div class="white-text">${trTitle}</div>
           `;
           prependCard('news-feed', html, MAX_NEWS);
         }
-      });
+      }
     } catch (e) {
       console.error(e);
     }
@@ -352,7 +395,7 @@
     fetchCryptoNews();
     fetchBotSignals();
 
-    setInterval(updateTop50LiquidationLevels, 20 * 1000); // 20 sn'de bir Top 50 likidasyon seviyelerini günceller
+    setInterval(updateTop50LiquidationLevels, 20 * 1000);
     setInterval(fetchCryptoNews, 60 * 1000);
     setInterval(fetchBotSignals, 2000);
   })();
