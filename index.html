@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Canlı Kripto Yayın Paneli</title>
+<style>
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+  body {
+    background-color: #000000;
+    color: #FFFFFF;
+    font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    width: 100vw;
+    height: 100vh;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+  .section {
+    flex: 1;
+    height: 33.33vh;
+    border-bottom: 2px solid #FACC15;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    padding: 10px 14px;
+    background-color: #000000;
+  }
+  .section:last-child {
+    border-bottom: none;
+  }
+  .section-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-bottom: 6px;
+    margin-bottom: 8px;
+    border-bottom: 1px solid #333333;
+  }
+  .section-title {
+    color: #FACC15;
+    font-size: 16px;
+    font-weight: 800;
+    letter-spacing: 0.8px;
+    text-transform: uppercase;
+  }
+  .badge {
+    color: #FFFFFF;
+    font-size: 11px;
+    background: #141414;
+    border: 1px solid #FACC15;
+    padding: 2px 7px;
+    border-radius: 4px;
+    font-weight: 600;
+  }
+  .feed-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    overflow: hidden;
+    flex: 1;
+  }
+  .card {
+    background-color: #0a0a0a;
+    border-left: 3px solid #FACC15;
+    padding: 7px 10px;
+    animation: slideDown 0.35s ease-out;
+  }
+  @keyframes slideDown {
+    from {
+      opacity: 0;
+      transform: translateY(-18px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+  .row-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 3px;
+  }
+  .yellow-text {
+    color: #FACC15;
+    font-weight: 700;
+    font-size: 14px;
+  }
+  .white-text {
+    color: #FFFFFF;
+    font-size: 13px;
+    line-height: 1.35;
+  }
+  .time-text {
+    color: #FFFFFF;
+    font-size: 11px;
+    opacity: 0.75;
+  }
+</style>
+</head>
+<body>
+
+  <!-- 1. BÖLÜM: KRİPTO HABERLER -->
+  <div class="section">
+    <div class="section-header">
+      <span class="section-title">KRİPTO SON DAKİKA</span>
+      <span class="badge">CANLI AKIŞ</span>
+    </div>
+    <div id="news-feed" class="feed-list"></div>
+  </div>
+
+  <!-- 2. BÖLÜM: KESİŞİM SİNYAL BOTU -->
+  <div class="section">
+    <div class="section-header">
+      <span class="section-title">KESİŞİM SİNYAL BOTU</span>
+      <span class="badge">CANLI SİNYAL</span>
+    </div>
+    <div id="signal-feed" class="feed-list"></div>
+  </div>
+
+  <!-- 3. BÖLÜM: TOP 50 LİKİDASYON SEVİYELERİ -->
+  <div class="section">
+    <div class="section-header">
+      <span class="section-title">TOP 50 LİKİDASYONLAR</span>
+      <span class="badge" id="top50-status">YÜKLENİYOR...</span>
+    </div>
+    <div id="liq-feed" class="feed-list"></div>
+  </div>
+
+<script>
+  // ADIM 1'DE ALDIĞIN FIREBASE URL'Yİ BURAYA YAPIŞTIR (Sonunda / olmasın)
+  const FIREBASE_URL = "https://BURAYA-KENDI-PROJE-ADINI-YAZ.firebaseio.com";
+
+  const MAX_ITEMS = 5;
+  let top50Symbols = new Set();
+
+  function getTimeNow() {
+    return new Date().toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  }
+
+  function prependCard(containerId, htmlContent) {
+    const container = document.getElementById(containerId);
+    const card = document.createElement('div');
+    card.className = 'card';
+    card.innerHTML = htmlContent;
+    container.insertBefore(card, container.firstChild);
+
+    while (container.children.length > MAX_ITEMS) {
+      container.removeChild(container.lastChild);
+    }
+  }
+
+  // 1. TOP 50 HACİMLİ USDT PARİTESİNİ BİNANCE FUTURES'TAN ÇEKME
+  async function fetchTop50Coins() {
+    try {
+      const res = await fetch('https://fapi.binance.com/fapi/v1/ticker/24hr');
+      const data = await res.json();
+      const usdtPairs = data
+        .filter(item => item.symbol.endsWith('USDT'))
+        .sort((a, b) => parseFloat(b.quoteVolume) - parseFloat(a.quoteVolume))
+        .slice(0, 50);
+
+      top50Symbols = new Set(usdtPairs.map(item => item.symbol));
+      document.getElementById('top50-status').textContent = `TOP ${top50Symbols.size} AKTİF`;
+    } catch (err) {
+      document.getElementById('top50-status').textContent = "BAĞLANIYOR...";
+    }
+  }
+
+  // 2. BİNANCE FUTURES CANLI LİKİDASYON AKIŞI (SADECE TOP 50)
+  function startLiquidationStream() {
+    const ws = new WebSocket('wss://fstream.binance.com/market/ws/!forceOrder@arr');
+    
+    ws.onmessage = (event) => {
+      const payload = JSON.parse(event.data);
+      const order = payload.o;
+      if (!order) return;
+
+      const symbol = order.s;
+      if (top50Symbols.size > 0 && !top50Symbols.has(symbol)) return;
+
+      const side = order.S === 'SELL' ? 'LONG LİKİDE' : 'SHORT LİKİDE';
+      const price = parseFloat(order.ap || order.p);
+      const qty = parseFloat(order.q);
+      const totalUsd = price * qty;
+
+      if (totalUsd < 500) return;
+
+      const usdFormatted = totalUsd.toLocaleString('en-US', { maximumFractionDigits: 0 });
+      const html = `
+        <div class="row-top">
+          <span class="yellow-text">${symbol} • ${side}</span>
+          <span class="time-text">${getTimeNow()}</span>
+        </div>
+        <div class="white-text">
+          Tutar: <span class="yellow-text">$${usdFormatted}</span> | Seviye: <span class="white-text">${price}</span>
+        </div>
+      `;
+      prependCard('liq-feed', html);
+    };
+
+    ws.onclose = () => setTimeout(startLiquidationStream, 3000);
+  }
+
+  // 3. KRİPTO HABER AKIŞI
+  let seenNewsIds = new Set();
+  async function fetchCryptoNews() {
+    try {
+      const res = await fetch('https://min-api.cryptocompare.com/data/v2/news/?lang=EN');
+      const json = await res.json();
+      const articles = json.Data.slice(0, 10).reverse();
+
+      articles.forEach(art => {
+        if (!seenNewsIds.has(art.id)) {
+          seenNewsIds.add(art.id);
+          const timeStr = new Date(art.published_on * 1000).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
+          const html = `
+            <div class="row-top">
+              <span class="yellow-text">${art.source_info.name.toUpperCase()}</span>
+              <span class="time-text">${timeStr}</span>
+            </div>
+            <div class="white-text">${art.title}</div>
+          `;
+          prependCard('news-feed', html);
+        }
+      });
+    } catch (e) {
+      console.error("Haber hatası:", e);
+    }
+  }
+
+  // 4. KESİŞİM SİNYAL BOTUNDAN GELEN SADE VERİLERİ OKUMA
+  let seenSignalKeys = new Set();
+  async function fetchBotSignals() {
+    if (FIREBASE_URL.includes("BURAYA-KENDI")) return;
+    try {
+      const res = await fetch(`${FIREBASE_URL}/sinyaller.json?orderBy="$key"&limitToLast=10`);
+      const data = await res.json();
+      if (!data) return;
+
+      Object.keys(data).forEach(key => {
+        if (!seenSignalKeys.has(key)) {
+          seenSignalKeys.add(key);
+          const sig = data[key];
+          const html = `
+            <div class="row-top">
+              <span class="yellow-text">${sig.ikon || '🔴'} ${sig.parite} |</span>
+              <span class="time-text">${sig.saat || getTimeNow()}</span>
+            </div>
+            <div class="white-text">Fiyat: <span class="yellow-text">${sig.fiyat}</span></div>
+            <div class="white-text" style="margin-top: 2px;">${sig.aciklama}</div>
+          `;
+          prependCard('signal-feed', html);
+        }
+      });
+    } catch (e) {
+      console.error("Sinyal okuma hatası:", e);
+    }
+  }
+
+  // BAŞLATMA
+  (async () => {
+    await fetchTop50Coins();
+    startLiquidationStream();
+    fetchCryptoNews();
+    fetchBotSignals();
+
+    setInterval(fetchTop50Coins, 60 * 60 * 1000);
+    setInterval(fetchCryptoNews, 45 * 1000);
+    setInterval(fetchBotSignals, 2500);
+  })();
+</script>
+</body>
+</html>
