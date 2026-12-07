@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>3 Sütunlu Dikey Kripto Yayın Paneli</title>
+<title>Canlı Kripto Yayın Paneli</title>
 <style>
   * {
     box-sizing: border-box;
@@ -21,55 +21,54 @@
     justify-content: center;
     align-items: center;
   }
+  /* Sağ 1/3 dikey yayın alanı (640x1080) içinde 3 yatay katman alt alta */
   .panel-wrapper {
     width: 100%;
     max-width: 640px;
     height: 100vh;
     background-color: #000000;
     display: flex;
-    flex-direction: row;
+    flex-direction: column;
     overflow: hidden;
     border-left: 1px solid #333333;
     border-right: 1px solid #333333;
   }
-  .column {
+  .section {
     flex: 1;
-    width: 33.333%;
-    height: 100%;
-    border-right: 1px solid #FACC15;
+    height: 33.333%;
+    border-bottom: 2px solid #FACC15;
     display: flex;
     flex-direction: column;
     overflow: hidden;
-    padding: 8px 6px;
+    padding: 10px 14px;
     background-color: #000000;
   }
-  .column:last-child {
-    border-right: none;
+  .section:last-child {
+    border-bottom: none;
   }
-  .col-header {
+  .section-header {
     display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 4px;
+    justify-content: space-between;
+    align-items: center;
     padding-bottom: 6px;
     margin-bottom: 8px;
-    border-bottom: 2px solid #FACC15;
+    border-bottom: 1px solid #333333;
     flex-shrink: 0;
   }
-  .col-title {
+  .section-title {
     color: #FACC15;
-    font-size: 13px;
+    font-size: 15px;
     font-weight: 800;
-    letter-spacing: 0.4px;
+    letter-spacing: 0.6px;
     text-transform: uppercase;
   }
   .badge {
     color: #FFFFFF;
-    font-size: 10px;
+    font-size: 11px;
     background: #141414;
     border: 1px solid #FACC15;
-    padding: 1px 5px;
-    border-radius: 3px;
+    padding: 2px 7px;
+    border-radius: 4px;
     font-weight: 600;
   }
   .feed-list {
@@ -81,8 +80,8 @@
   }
   .card {
     background-color: #0b0b0b;
-    border-left: 2px solid #FACC15;
-    padding: 6px 7px;
+    border-left: 3px solid #FACC15;
+    padding: 7px 10px;
     animation: slideDown 0.3s ease-out;
     flex-shrink: 0;
   }
@@ -105,58 +104,51 @@
     justify-content: space-between;
     align-items: center;
     margin-bottom: 3px;
-    gap: 4px;
+    gap: 6px;
   }
   .yellow-text {
     color: #FACC15;
     font-weight: 700;
-    font-size: 12px;
+    font-size: 13.5px;
   }
   .white-text {
     color: #FFFFFF;
-    font-size: 11.5px;
-    line-height: 1.3;
-    word-break: break-word;
+    font-size: 12.5px;
+    line-height: 1.35;
   }
   .time-text {
     color: #FFFFFF;
-    font-size: 10px;
-    opacity: 0.7;
-    flex-shrink: 0;
-  }
-  .liq-row {
-    display: flex;
-    justify-content: space-between;
     font-size: 11px;
-    margin-top: 2px;
+    opacity: 0.75;
+    flex-shrink: 0;
   }
 </style>
 </head>
 <body>
 
 <div class="panel-wrapper">
-  <!-- 1. SOL DİKEY SÜTUN: TÜRKÇE KRİPTO HABERLER -->
-  <div class="column">
-    <div class="col-header">
-      <span class="col-title">KRİPTO HABER</span>
-      <span class="badge">TÜRKÇE SON DAKİKA</span>
+  <!-- 1. ÜST KATMAN: TÜRKÇE KRİPTO HABERLER -->
+  <div class="section">
+    <div class="section-header">
+      <span class="section-title">KRİPTO SON DAKİKA</span>
+      <span class="badge">TÜRKÇE AKIŞ</span>
     </div>
     <div id="news-feed" class="feed-list"></div>
   </div>
 
-  <!-- 2. ORTA DİKEY SÜTUN: KESİŞİM SİNYAL BOTU -->
-  <div class="column">
-    <div class="col-header">
-      <span class="col-title">SİNYAL BOTU</span>
-      <span class="badge">CANLI KESİŞİM</span>
+  <!-- 2. ORTA KATMAN: KESİŞİM SİNYAL BOTU -->
+  <div class="section">
+    <div class="section-header">
+      <span class="section-title">KESİŞİM SİNYAL BOTU</span>
+      <span class="badge">CANLI SİNYAL</span>
     </div>
     <div id="signal-feed" class="feed-list"></div>
   </div>
 
-  <!-- 3. SAĞ DİKEY SÜTUN: GÜNCEL LİKİDASYON SEVİYELERİ -->
-  <div class="column">
-    <div class="col-header">
-      <span class="col-title">LİKİDASYON</span>
+  <!-- 3. ALT KATMAN: TOP 50 GÜNCEL LİKİDASYON SEVİYELERİ -->
+  <div class="section">
+    <div class="section-header">
+      <span class="section-title">TOP 50 LİKİDASYON SEVİYELERİ</span>
       <span class="badge" id="top50-status">TOP 50 CANLI</span>
     </div>
     <div id="liq-feed" class="feed-list"></div>
@@ -166,10 +158,7 @@
 <script>
   const FIREBASE_URL = "https://tiktok-panel-a7ab5-default-rtdb.europe-west1.firebasedatabase.app";
 
-  const MAX_NEWS = 11;
-  const MAX_SIGNALS = 12;
-  const MAX_LIQ_CARDS = 13;
-
+  const MAX_ITEMS = 4;
   let top50Map = new Map();
 
   function getTimeNow() {
@@ -183,7 +172,7 @@
     return num.toFixed(6);
   }
 
-  function prependCard(containerId, htmlContent, maxLimit, isFlash = false) {
+  function prependCard(containerId, htmlContent, maxLimit = MAX_ITEMS, isFlash = false) {
     const container = document.getElementById(containerId);
     const card = document.createElement('div');
     card.className = isFlash ? 'card flash' : 'card';
@@ -195,7 +184,7 @@
     }
   }
 
-  // 1. TOP 50 COİNLERİN GÜNCEL FİYAT & KRİTİK LİKİDASYON SEVİYELERİNİ ÇEKME
+  // 1. TOP 50 COİNLERİN GÜNCEL FİYAT & KRİTİK LİKİDASYON SEVİYELERİ
   async function updateTop50LiquidationLevels() {
     try {
       const res = await fetch('https://fapi.binance.com/fapi/v1/ticker/24hr');
@@ -227,23 +216,18 @@
   function renderInitialLiqLevels() {
     const container = document.getElementById('liq-feed');
     container.innerHTML = '';
-    const entries = Array.from(top50Map.entries()).slice(0, MAX_LIQ_CARDS).reverse();
+    const entries = Array.from(top50Map.entries()).slice(0, MAX_ITEMS).reverse();
     entries.forEach(([symbol, info]) => {
       const html = `
         <div class="row-top">
-          <span class="yellow-text">${symbol.replace('USDT', '')}</span>
-          <span class="time-text">Fiyat: ${info.price}</span>
+          <span class="yellow-text">${symbol}</span>
+          <span class="time-text">Anlık Fiyat: ${info.price}</span>
         </div>
-        <div class="liq-row">
-          <span class="white-text">Short Lik:</span>
-          <span class="yellow-text">${info.shortLiq}</span>
-        </div>
-        <div class="liq-row">
-          <span class="white-text">Long Lik:</span>
-          <span class="white-text">${info.longLiq}</span>
+        <div class="white-text">
+          Short Lik: <span class="yellow-text">${info.shortLiq}</span> &nbsp;|&nbsp; Long Lik: <span class="white-text">${info.longLiq}</span>
         </div>
       `;
-      prependCard('liq-feed', html, MAX_LIQ_CARDS, false);
+      prependCard('liq-feed', html, MAX_ITEMS, false);
     });
   }
 
@@ -261,29 +245,24 @@
       const qty = parseFloat(order.q);
       if (execPrice * qty < 500) return;
 
-      const side = order.S === 'SELL' ? 'LONG LİK' : 'SHORT LİK';
+      const side = order.S === 'SELL' ? 'LONG LİKİDE' : 'SHORT LİKİDE';
       const info = top50Map.get(symbol);
 
       const html = `
         <div class="row-top">
-          <span class="yellow-text">${symbol.replace('USDT', '')} • ${side}</span>
+          <span class="yellow-text">${symbol} • ${side}</span>
           <span class="time-text">${getTimeNow()}</span>
         </div>
-        <div class="liq-row">
-          <span class="white-text">Son Lik Seviye:</span>
-          <span class="yellow-text">${formatPrice(execPrice)}</span>
-        </div>
-        <div class="liq-row">
-          <span class="white-text">Sonraki Hedef:</span>
-          <span class="white-text">${order.S === 'SELL' ? info.longLiq : info.shortLiq}</span>
+        <div class="white-text">
+          Son Lik Seviye: <span class="yellow-text">${formatPrice(execPrice)}</span> &nbsp;|&nbsp; Sonraki Hedef: <span class="white-text">${order.S === 'SELL' ? info.longLiq : info.shortLiq}</span>
         </div>
       `;
-      prependCard('liq-feed', html, MAX_LIQ_CARDS, true);
+      prependCard('liq-feed', html, MAX_ITEMS, true);
     };
     ws.onclose = () => setTimeout(startLiquidationStream, 3000);
   }
 
-  // 2. SOL SÜTUN: TÜRKÇE KRİPTO HABERLER (COINTR / COINKOLIK / COINTELEGRAPH TR)
+  // 2. TÜRKÇE KRİPTO HABERLER
   let seenNewsLinks = new Set();
   async function translateToTurkish(text) {
     try {
@@ -308,7 +287,7 @@
         const res = await fetch(`https://api.rss2json.com/v1/api.json?rss_url=${rssUrl}`);
         const json = await res.json();
         if (json.status === 'ok' && json.items && json.items.length > 0) {
-          const articles = json.items.slice(0, 12).reverse();
+          const articles = json.items.slice(0, 8).reverse();
           articles.forEach(art => {
             if (!seenNewsLinks.has(art.link)) {
               seenNewsLinks.add(art.link);
@@ -321,24 +300,23 @@
                 </div>
                 <div class="white-text">${art.title}</div>
               `;
-              prependCard('news-feed', html, MAX_NEWS);
+              prependCard('news-feed', html, MAX_ITEMS);
             }
           });
-          return; // Türkçe kaynak çalıştıysa döngüyü bitir
+          return;
         }
       } catch (e) {
         console.warn('Türkçe RSS denemesi:', e);
       }
     }
 
-    // Yedek olarak global haberleri çekip otomatik Türkçeye çevirir
     try {
       const rssUrl = encodeURIComponent('https://cointelegraph.com/rss');
       const res = await fetch(`https://api.rss2json.com/v1/api.json?rss_url=${rssUrl}`);
       const json = await res.json();
       if (!json.items) return;
 
-      const articles = json.items.slice(0, 10).reverse();
+      const articles = json.items.slice(0, 8).reverse();
       for (const art of articles) {
         if (!seenNewsLinks.has(art.link)) {
           seenNewsLinks.add(art.link);
@@ -352,7 +330,7 @@
             </div>
             <div class="white-text">${trTitle}</div>
           `;
-          prependCard('news-feed', html, MAX_NEWS);
+          prependCard('news-feed', html, MAX_ITEMS);
         }
       }
     } catch (e) {
@@ -360,11 +338,11 @@
     }
   }
 
-  // 3. ORTA SÜTUN: SENİN SİNYAL BOTUN
+  // 3. SENİN KESİŞİM SİNYAL BOTUNDAN GELEN SADE VERİLER
   let seenSignalKeys = new Set();
   async function fetchBotSignals() {
     try {
-      const res = await fetch(`${FIREBASE_URL}/sinyaller.json?orderBy="$key"&limitToLast=15`);
+      const res = await fetch(`${FIREBASE_URL}/sinyaller.json?orderBy="$key"&limitToLast=10`);
       const data = await res.json();
       if (!data) return;
 
@@ -377,10 +355,9 @@
               <span class="yellow-text">${sig.ikon || '🔴'} ${sig.parite} |</span>
               <span class="time-text">${sig.saat || getTimeNow()}</span>
             </div>
-            <div class="white-text">Fiyat: <span class="yellow-text">${sig.fiyat}</span></div>
-            <div class="white-text" style="margin-top: 2px;">${sig.aciklama}</div>
+            <div class="white-text">Fiyat: <span class="yellow-text">${sig.fiyat}</span> &nbsp;—&nbsp; ${sig.aciklama}</div>
           `;
-          prependCard('signal-feed', html, MAX_SIGNALS);
+          prependCard('signal-feed', html, MAX_ITEMS);
         }
       });
     } catch (e) {
