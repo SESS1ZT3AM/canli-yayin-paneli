@@ -442,6 +442,48 @@
     from { opacity: 0; transform: translateX(95%); }
     to { opacity: 1; transform: translateX(0); }
   }
+  /* MOBİL GRAFİK ANALİZ KAYMA KİLİDİ VE TAM EKRAN DÜZENİ */
+  html.tv-modal-locked, body.tv-modal-locked {
+    overflow: hidden !important;
+    position: fixed !important;
+    width: 100% !important;
+    height: 100% !important;
+    overscroll-behavior: none !important;
+  }
+  .tv-studio-modal {
+    display: none;
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    height: 100dvh;
+    z-index: 10000;
+    background: #000;
+    padding: 8px;
+    flex-direction: column;
+    gap: 6px;
+    overflow: hidden;
+    overscroll-behavior: none;
+    touch-action: none;
+  }
+  .tv-studio-modal.active { display: flex; }
+  .tv-studio-topbar { flex-shrink: 0; background: linear-gradient(90deg, #0d0a00 0%, #1c1500 50%, #0d0a00 100%); border: 2px solid #FACC15; border-radius: 10px; padding: 7px 12px; display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+  .tv-quick-pairs { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .tv-sym-chip { background: #0d0d0d; border: 1px solid #FACC15; color: #FFF; padding: 4px 9px; border-radius: 6px; font-size: 11.5px; font-weight: 800; cursor: pointer; white-space: nowrap; flex-shrink: 0; }
+  .tv-sym-chip:hover, .tv-sym-chip.active { background: #FACC15; color: #000; }
+  .tv-custom-input { background: #050505; border: 1.5px solid #FACC15; color: #FFF; padding: 4px 8px; border-radius: 6px; font-size: 12px; width: 135px; outline: none; text-transform: uppercase; }
+  .tv-studio-body { flex: 1; width: 100%; min-height: 0; border: 2px solid #FACC15; border-radius: 10px; overflow: hidden; background: #0b0e11; touch-action: none; }
+  #tv-advanced-chart-container { width: 100%; height: 100%; }
+
+  @media (max-width: 900px) {
+    .tv-studio-modal { padding: 4px; gap: 4px; }
+    .tv-studio-topbar { padding: 5px 7px; border-width: 1.5px; border-radius: 8px; flex-wrap: nowrap; overflow-x: auto; gap: 5px; }
+    .tv-studio-topbar .modal-title { display: none; }
+    .tv-quick-pairs { flex-wrap: nowrap; gap: 4px; }
+    .tv-sym-chip { padding: 4px 7px; font-size: 10.5px; }
+    .tv-custom-input { width: 92px; font-size: 11px; padding: 4px 6px; }
+    .tv-studio-topbar .modal-close-btn { padding: 4px 9px; font-size: 11px; white-space: nowrap; flex-shrink: 0; }
+    .tv-studio-body { border-width: 1.5px; border-radius: 8px; }
+  }
 </style>
 </head>
 <body>
@@ -893,6 +935,29 @@
     setInterval(loadAllTurkishNews, 3 * 60 * 1000);
     setInterval(fetchBotSignals, 2000);
   })();
+  let tvSavedScrollY = 0;
+
+  function openTradingViewStudio(initialSymbol) {
+    if (initialSymbol) currentTvSymbol = initialSymbol;
+    tvSavedScrollY = window.scrollY || window.pageYOffset || 0;
+    document.documentElement.classList.add('tv-modal-locked');
+    document.body.classList.add('tv-modal-locked');
+    document.body.style.top = `-${tvSavedScrollY}px`;
+    const modalEl = document.getElementById('tv-studio-modal');
+    if (modalEl) {
+      modalEl.classList.add('active');
+      renderTradingViewWidget(currentTvSymbol);
+    }
+  }
+
+  function closeTradingViewStudio() {
+    const modalEl = document.getElementById('tv-studio-modal');
+    if (modalEl) modalEl.classList.remove('active');
+    document.documentElement.classList.remove('tv-modal-locked');
+    document.body.classList.remove('tv-modal-locked');
+    document.body.style.top = '';
+    window.scrollTo(0, tvSavedScrollY);
+  }
 </script>
 </body>
 </html>
